@@ -12,11 +12,11 @@ demo/*.mp4
 demo/*.mov
 demo/*.avi
 demo/*.mkv
-R01/
+/R01/
 types-of-switch/
-switch-detection/
+/switch-detection/
 synthetic_demo/
-synthetic_minute/
+/synthetic_minute/
 augmented_training/
 runs/
 *.cache
@@ -27,3 +27,11 @@ runs/
 *.npz
 .pytest_cache/
 docs/screenshots/local-*
+
+# Approved private demo files only; do not make the history public without source rights.
+!demo/60-second-demo.mp4
+!models/switch_detector.pt
+!models/track_flow.pt
+!models/empty_belt_reference.jpg
+!dataset/flow/test_label/*.npy
+!dataset/flow/all_frame_labels.npy

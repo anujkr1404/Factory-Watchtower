@@ -5,7 +5,7 @@ import html,json,time,hashlib
 import pandas as pd
 import streamlit as st
 import plotly.graph_objects as go
-from watchtower.monitor import ROOT,DETECTOR,FLOW,analyze_minute
+from watchtower.monitor import ROOT,DETECTOR,analyze_minute
 from watchtower.llm_assistant import ask
 from watchtower.report_pdf import report_pdf
 from watchtower.video_input import inspect_video,decoded_frames

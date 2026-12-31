@@ -162,7 +162,7 @@ Each image and label file have matching stems. A frame with no visible object mu
 
 ## 5. How to inspect the original labels
 
-From the Factory Watchtower folder:
+From the local-work archive (the gallery helper is kept outside the lean release):
 
 ```bash
 source .venv/bin/activate
@@ -174,7 +174,7 @@ This opens a gallery with train/validation/test and color filters. It reads the 
 For the minute-long synthetic dataset:
 
 ```bash
-python view_annotations.py --dataset synthetic_minute/switch-detection
+python view_annotations.py --dataset dataset/switches
 ```
 
 A representative preview is also available in `synthetic_minute/annotation_preview.jpg`.
@@ -220,7 +220,7 @@ At every frame:
 5. Write one annotation per visible object, or an empty file if none is visible.
 6. Label the flow separately: 0 for the normal scenario, 1 for the scheduled stops. This is synthetic scenario ground truth, not a trained-model prediction.
 
-The reusable video and annotation generator is `synthetic_demo/build_minute_dataset.py`. The data is saved in `synthetic_minute/`.
+The generator and annotation viewer are retained in the local archive. The organized labeled frames in this repository are under `dataset/`.
 
 - 60 seconds × 20 FPS = 1,200 frames.
 - 2,129 annotated object boxes; 103 empty frames.

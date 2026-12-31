@@ -1,3 +1,3 @@
-# Local model artifacts
+# Model checkpoints
 
-Place your authorized fine-tuned YOLO26n checkpoint at `models/switch_detector.pt` and trained per-switch CNN-LSTM checkpoint at `models/track_flow.pt`. Supply a matching empty-belt reference as `models/empty_belt_reference.jpg` for idle-state recognition. Omitted from Git tracking pending confirmation of upstream redistribution rights. The app reports missing weights clearly.
+The private demonstration repository contains the fine-tuned YOLO26n detector, per-switch CNN-LSTM checkpoint, and the matching empty conveyor reference. The application loads these weights directly; retraining is optional. Training outputs default to ignored `runs/` so the bundled checkpoints are not overwritten. Do not redistribute these data-derived artifacts or make the repository public before confirming upstream terms.

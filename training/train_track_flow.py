@@ -8,11 +8,11 @@ import cv2, torch
 from torch import nn
 from ultralytics import YOLO
 from watchtower.monitor import multi_associate, ROOT
-from training.train_flow import camera_shift
+from watchtower.monitor import camera_shift
 
 DET=ROOT/"models/switch_detector.pt"
-OUT=ROOT/"models"
-DATA=ROOT/"synthetic_minute/flow-dataset"
+OUT=ROOT/"runs/track_flow"
+DATA=ROOT/"dataset/flow"
 SEQ=5
 STRIDE=2
 
@@ -85,7 +85,7 @@ def raw_scores(model,x,v,center,scale):
     baseline=np.abs(v[:,0]-center[0])/scale[0]
     return np.maximum(residual,baseline)
 
-def load_track_model(path=OUT/"track_flow.pt"):
+def load_track_model(path=ROOT/"models/track_flow.pt"):
     ck=torch.load(path,map_location="cpu",weights_only=True)
     model=TemporalFlow();model.load_state_dict(ck["state"]);model.eval()
     return model,ck
@@ -115,7 +115,7 @@ def summarize_test(model,ck,records,n,y):
     tp=int(np.sum(flags&y));fp=int(np.sum(flags&~y));fn=int(np.sum(~flags&y))
     return {"frames":n,"scored":int(np.isfinite(scores).sum()),"idle_candidates":int(idle.sum()),"unobserved":int((~known).sum()),"tp":tp,"fp":fp,"fn":fn,"precision":tp/max(1,tp+fp),"recall":tp/max(1,tp+fn),"f1":2*tp/max(1,2*tp+fp+fn)}
 
-def train():
+def train(epochs=80,patience=12,weights=None):
     torch.manual_seed(42);np.random.seed(42);torch.set_num_threads(2);cv2.setNumThreads(1)
     device="mps" if torch.backends.mps.is_available() else "cpu"
     detector=YOLO(str(DET));train_records=[];val_records=[]
@@ -126,10 +126,13 @@ def train():
         print("Normal clip",folder.name,"track samples",sum(len(z[1]) for z in rec),flush=True)
     tr_x,tr_v=arrays(train_records);va_x,va_v=arrays(val_records)
     print("Training temporal model",len(tr_x),"normal windows; validating on",len(va_x),flush=True)
-    model=TemporalFlow();opt=torch.optim.AdamW(model.parameters(),lr=.002)
+    model=TemporalFlow()
+    if weights is not None:
+        ck=torch.load(weights,map_location="cpu",weights_only=True);model.load_state_dict(ck["state"])
+    opt=torch.optim.AdamW(model.parameters(),lr=.002)
     tx=torch.from_numpy(tr_x);ty=torch.from_numpy(tr_v)
     best=float("inf");state=None;best_epoch=0;stale=0;history=[]
-    for epoch in range(1,81):
+    for epoch in range(1,epochs+1):
         model.train()
         for batch in torch.randperm(len(tx)).split(64):
             opt.zero_grad();loss=nn.functional.smooth_l1_loss(model(tx[batch]),ty[batch]);loss.backward();opt.step()
@@ -138,7 +141,7 @@ def train():
         if v<best-1e-4:best=v;best_epoch=epoch;state={k:t.detach().clone() for k,t in model.state_dict().items()};stale=0
         else:stale+=1
         if epoch%5==0 or epoch==1:print("epoch",epoch,"validation MAE",round(v,4),"best",best_epoch,flush=True)
-        if stale>=12:break
+        if stale>=patience:break
     model.load_state_dict(state);model.eval()
     center=np.median(tr_v,axis=0)
     scale=np.maximum(np.median(np.abs(tr_v-center),axis=0)*1.4826,[.18,.12])
@@ -155,7 +158,7 @@ def train():
     print("TRACK FLOW COMPLETE",json.dumps(report),flush=True)
 def evaluate_saved():
     torch.set_num_threads(2);cv2.setNumThreads(1)
-    model,ck=load_track_model()
+    model,ck=load_track_model(OUT/"track_flow.pt")
     detector=YOLO(str(DET))
     device="mps" if torch.backends.mps.is_available() else "cpu"
     report={"best_epoch":ck["best_epoch"],"normal_speed_px_per_frame":ck["center"],"learned_validation_threshold":ck["validation_threshold"],"synthetic_test":[]}
@@ -167,8 +170,19 @@ def evaluate_saved():
     (OUT/"metrics.json").write_text(json.dumps(report,indent=2))
     print("TRACK FLOW COMPLETE",json.dumps(report),flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--evaluate",action="store_true");a=p.parse_args()
-    evaluate_saved() if a.evaluate else train()
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--evaluate",action="store_true")
+    p.add_argument("--data",type=Path,default=DATA)
+    p.add_argument("--detector",type=Path,default=DET)
+    p.add_argument("--output",type=Path,default=OUT)
+    p.add_argument("--weights",type=Path,help="Optional existing temporal checkpoint for fine-tuning")
+    p.add_argument("--epochs",type=int,default=80)
+    p.add_argument("--patience",type=int,default=12)
+    a=p.parse_args()
+    if a.epochs<1 or a.patience<1:p.error("Epochs and patience must be positive.")
+    DATA=a.data.resolve();DET=a.detector.resolve();OUT=a.output.resolve()
+    if not a.evaluate and (OUT/"track_flow.pt").exists():p.error("Choose a new output folder to preserve the existing checkpoint.")
+    evaluate_saved() if a.evaluate else train(a.epochs,a.patience,a.weights)
 
 
 class LiveTrackFlow:

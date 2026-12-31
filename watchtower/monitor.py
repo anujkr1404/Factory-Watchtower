@@ -8,11 +8,9 @@ import cv2
 import numpy as np
 import torch
 from ultralytics import YOLO
-from training.train_flow import load_model, score_clip
 
 ROOT=Path(__file__).resolve().parents[1]
 DETECTOR=ROOT/"models/switch_detector.pt"
-FLOW=ROOT/"models/flow_tuned/flow_autoencoder.pt"
 COLORS={"red":(70,70,255),"green":(60,230,70),"black":(50,220,255)}
 
 def intervals(rows, predicate, kind):
@@ -158,32 +156,6 @@ def visualize(result, status, score, velocity, index, allowed, track, runtime=No
     return (jpg.tobytes(),detections,motion) if runtime is not None else (jpg.tobytes(),detections)
 
 
-def analyze(folder,detector=DETECTOR,flow=FLOW,allowed=("red","green"),callback=None,device="cpu",limit=None,persistence_frames=20):
-    torch.set_num_threads(2);cv2.setNumThreads(1)
-    folder=Path(folder)
-    flow_model,ckpt=load_model(flow); paths,scores,speeds=score_clip(flow_model,ckpt,folder)
-    threshold=float(ckpt["threshold"])
-    if persistence_frames<1: raise ValueError("Persistence must be at least one source frame.")
-    streak=0
-    if limit is not None:paths=paths[:limit]
-    det=YOLO(str(detector));rows=[];frames=[];track={"id":None,"next":0,"last":-100,"center":0.,"stable":None,"votes":collections.Counter(),"multi":folder.parent.name=="synthetic_demo"}
-    # An explicit list preserves clip order. Persist trackers only within this new model instance.
-    for i,p in enumerate(paths):
-        result=det.track(source=str(p),persist=True,tracker="bytetrack.yaml",verbose=False,
-                         device=device,imgsz=320,conf=.25)[0]
-        score=float(scores[i]) if np.isfinite(scores[i]) else None
-        speed=float(speeds[i]) if np.isfinite(speeds[i]) else None
-        above=score is not None and score>=threshold
-        streak=streak+1 if above else 0
-        status="UNKNOWN" if score is None else ("ANOMALY" if streak>=persistence_frames else ("PENDING" if above else "NORMAL"))
-        image,detections=visualize(result,status,score,speed,i,allowed,track)
-        row={"frame":i,"image_name":p.name,"status":status,"score":score,"velocity":speed,"streak":streak,"detections":detections}
-        rows.append(row);frames.append(image)
-        if callback:callback(i,len(paths),image,row)
-    summary=summarize(rows,threshold,allowed,persistence_frames)
-    if track.get("multi"):summary["note"]="Synthetic composited demo. Distinct YOLO boxes use independent passage tracking and color votes. Flow model is still single-switch trained; multi-switch motion is exploratory, not validated production evidence."
-    return {"rows":rows,"frames":frames,"summary":summary,"clip":folder.name}
-
 def analyze_minute(folder, allowed=("red","green"),callback=None,device="cpu",limit=None,persistence_frames=20):
     from training.train_track_flow import LiveTrackFlow, DET
     torch.set_num_threads(2);cv2.setNumThreads(1)
@@ -204,8 +176,15 @@ def analyze_minute(folder, allowed=("red","green"),callback=None,device="cpu",li
     summary["observed_coverage"]=(len(rows)-summary["unknown_frames"])/max(1,len(rows))
     return {"rows":rows,"frames":frames,"summary":summary,"clip":folder.name}
 
-if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--clip",default="03");p.add_argument("--limit",type=int)
-    p.add_argument("--device",default="cpu");a=p.parse_args()
-    result=analyze(ROOT/"R01/testing/frames"/a.clip,device=a.device,limit=a.limit)
-    print(json.dumps(result["summary"],indent=2))
+
+def camera_shift(previous,current):
+    """Estimate frame-to-frame translation from stationary background above belt."""
+    a=cv2.cvtColor(previous[:58],cv2.COLOR_BGR2GRAY).astype(np.float32)
+    b=cv2.cvtColor(current[:58],cv2.COLOR_BGR2GRAY).astype(np.float32)
+    win=cv2.createHanningWindow((a.shape[1],a.shape[0]),cv2.CV_32F)
+    (x,y),response=cv2.phaseCorrelate(a,b,win)
+    if not math.isfinite(x+y) or response<.18 or max(abs(x),abs(y))>20:
+        return 0.,0.
+    return x,y
+
+

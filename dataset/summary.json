@@ -1,0 +1,90 @@
+{
+  "duration_seconds": 60,
+  "fps": 20,
+  "frames": 1200,
+  "flow_abnormal_frames": 80,
+  "flow_normal_frames": 1120,
+  "object_counts_by_frame": {
+    "empty": 103,
+    "0 objects": 103,
+    "1 objects": 380,
+    "2 objects": 402,
+    "3 objects": 315
+  },
+  "yolo_split": {
+    "train": 840,
+    "val": 180,
+    "test": 180
+  },
+  "yolo_boxes": {
+    "train": {
+      "red": 652,
+      "green": 421,
+      "black": 315
+    },
+    "val": {
+      "red": 174,
+      "green": 180,
+      "black": 138
+    },
+    "test": {
+      "red": 103,
+      "green": 78,
+      "black": 68
+    }
+  },
+  "stops_seconds": [
+    [
+      25.0,
+      27.0
+    ],
+    [
+      45.2,
+      47.2
+    ]
+  ],
+  "flow_blocks": [
+    {
+      "group": "training",
+      "clip": "01",
+      "start_frame": 0,
+      "end_exclusive": 170,
+      "label_count": 0
+    },
+    {
+      "group": "training",
+      "clip": "02",
+      "start_frame": 170,
+      "end_exclusive": 460,
+      "label_count": 0
+    },
+    {
+      "group": "testing",
+      "clip": "01",
+      "start_frame": 460,
+      "end_exclusive": 560,
+      "label_count": 40
+    },
+    {
+      "group": "training",
+      "clip": "03",
+      "start_frame": 560,
+      "end_exclusive": 752,
+      "label_count": 0
+    },
+    {
+      "group": "training",
+      "clip": "05",
+      "start_frame": 752,
+      "end_exclusive": 895,
+      "label_count": 0
+    },
+    {
+      "group": "testing",
+      "clip": "02",
+      "start_frame": 895,
+      "end_exclusive": 1200,
+      "label_count": 40
+    }
+  ]
+}

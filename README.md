@@ -29,7 +29,7 @@ Factory Watchtower is a Python-based proof of concept that analyzes an uploaded 
 
 ![Production status from analyzed recording](docs/screenshots/production-status.png)
 
-For local review, the complete capture showing the actual uploaded video, bounding boxes, graph, counts and AI controls is retained as `docs/screenshots/local-dashboard-monitoring.png`. Derived-media captures are not staged for public redistribution until the upstream terms are confirmed.
+![Full dashboard with detected switches and flow results](docs/screenshots/dashboard-monitoring.png)
 
 ## Architecture
 
@@ -98,7 +98,7 @@ Provide authorized local camera-specific model artifacts as described in [models
 - `models/track_flow.pt`
 - `models/empty_belt_reference.jpg` (optional; without it, idle is not inferred from absent detections).
 
-Local demonstration media and trained/derived artifacts are excluded from the public Git file list pending confirmation of redistribution rights; the required files remain in the local review folder on the development machine.
+The private repository includes the required local model artifacts and the annotated demo dataset. No original IPAD dataset is bundled. Do not make the repository public or redistribute these source-derived assets before confirming the upstream rights.
 
 Run from the repository root:
 
@@ -106,31 +106,26 @@ Run from the repository root:
 python -m streamlit run app.py
 ```
 
-Open **http://127.0.0.1:8501**. Upload a supported video, use CPU or MPS, and click Start detection. For this model, use the same fixed-camera conveyor viewpoint. Recordings up to 120 seconds are accepted and processed at 20 analysis frames/s. Arbitrary camera layouts and factory conditions require fresh validation.
+Open **http://127.0.0.1:8501**. Upload `demo/60-second-demo.mp4` or a supported local video, use CPU or MPS, and click Start detection. For this model, use the same fixed-camera conveyor viewpoint. Recordings up to 120 seconds are accepted and processed at 20 analysis frames/s. Arbitrary camera layouts and factory conditions require fresh validation.
 
 To enable incident analysis, open AI assistant setup, select the provider, enter the model identifier (for example, `gemini-3.5-flash-lite`) and provide your own API key. No key is needed for computer vision. Credentials remain in the app session; never commit them.
 
 ## Training and evaluation
 
-Training code is retained as reusable modules in `training/`. Obtain the source data through its authorized source and prepare the expected image/label layouts before running:
+The two reusable pipelines in `training/` consume the annotated datasets already organized in `dataset/`. The bundled checkpoints allow immediate inference; training is optional.
 
 ```bash
-# Optional original single-object flow baseline
-python -m training.train_flow --data R01 --output models/original_flow
+# Fine-tune the switch detector on the included YOLO labels.
+python -m training.train_switch --data dataset/switches/data.yaml \
+  --weights models/switch_detector.pt --output runs/switch
 
-# Augmentation preparation from local, authorized original and synthetic datasets
-python -m training.prepare_augmented_training
-
-# Fine-tune detector on the prepared split directories
-python -m training.train_switch --data augmented_training/switch-detection/data.yaml \
-  --weights yolo26n.pt --output models/switches_augmented
-cp models/switches_augmented/demo/weights/best.pt models/switch_detector.pt
-
-# Train and validate the active per-switch model on normal trajectories
-python -m training.train_track_flow
+# Train or fine-tune the temporal predictor on normal switch trajectories.
+python -m training.train_track_flow --data dataset/flow \
+  --detector models/switch_detector.pt \
+  --weights models/track_flow.pt --output runs/track_flow_v2
 ```
 
-The optional generation and annotation-viewer utilities require a locally prepared switch manifest; raw IPAD and derived image sets are not shipped. Keep train, validation, and test recordings separate, and do not use synthetic demo results as a production accuracy claim.
+The YOLO dataset has 840 train, 180 validation, and 180 test images, with labels for each visible object (empty labels for background-only frames). The flow dataset has contiguous normal training clips, validation clip 05, and two testing clips with binary frame-level labels. The pipelines write separate checkpoints under `runs/`; the bundled runtime weights are not replaced automatically. The included one-minute recording is the demonstration source, not an independent field benchmark.
 
 ### Local concept validation
 
@@ -150,11 +145,11 @@ The full replay used a half-second persistence filter and included source-relate
 Factory-Watchtower/
 ├── app.py                  # Streamlit entry point
 ├── watchtower/             # Runtime inference, upload, LLM and PDF export
-├── training/               # Reusable data preparation and training modules
+├── training/               # Two reusable training pipelines
 ├── docs/                   # Methodology and dashboard screenshots
-├── demo/                   # Local recording instructions
-├── models/                 # Local checkpoint setup (artifacts excluded from Git)
-├── tests/                  # Smoke tests for portable functionality
+├── dataset/                # Annotated YOLO and flow datasets
+├── demo/                   # 60-second demo recording
+├── models/                 # Trained detector and temporal checkpoints
 ├── requirements.txt
 └── .streamlit/config.toml
 ```
@@ -162,6 +157,6 @@ Factory-Watchtower/
 ## Attribution and redistribution
 
 - IPAD: Liu et al., *IPAD: Industrial Process Anomaly Detection Dataset* ([paper](https://arxiv.org/abs/2404.15033), [project](https://ljf1113.github.io/IPAD_VAD/), [repository](https://github.com/LJF1113/IPAD)). The project page licenses its website under CC BY-SA 4.0; separate dataset and derived-media redistribution terms should be confirmed before publicly sharing the recording, source images or derived weights.
-- [Ultralytics licensing](https://www.ultralytics.com/license): YOLO is offered under AGPL-3.0 and Enterprise licensing. Confirm the appropriate licensing path before distributing the integrated project. No third-party dataset license is asserted by this repository.
+- [Ultralytics licensing](https://www.ultralytics.com/license): YOLO is offered under AGPL-3.0 and Enterprise licensing. Confirm the appropriate licensing path before publicly distributing the integrated project. No third-party dataset license is asserted by this repository.
 - This project is an engineering proof of concept, not a certified production safety system.
 

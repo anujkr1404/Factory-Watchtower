@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--data", type=Path, default=ROOT / "switch-detection" / "data.yaml",
+    p.add_argument("--data", type=Path, default=ROOT / "dataset" / "switches" / "data.yaml",
                    help="YOLO detection dataset YAML (train, val, test, names)")
-    p.add_argument("--weights", default="yolo26n.pt", help="Pretrained weights or checkpoint")
+    p.add_argument("--weights", default=str(ROOT / "models" / "switch_detector.pt"), help="Pretrained weights or checkpoint")
     p.add_argument("--output", type=Path, default=ROOT / "runs" / "switch",
                    help="Training run directory; each run is kept separately")
     p.add_argument("--name", default="demo")
