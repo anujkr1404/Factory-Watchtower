@@ -58,12 +58,6 @@ flowchart LR
 
 **Incident analysis.** A configured LLM receives only structured counts, frame intervals, observed colors, scores, and model uncertainty. It summarizes evidence and recommends human-review steps; it cannot control factory machinery or establish a physical root cause from incomplete evidence.
 
-### Annotation and data preparation
-
-The original R01 sequences come from the [IPAD industrial process anomaly detection dataset](https://ljf1113.github.io/IPAD_VAD/) by Liu et al. The fixed camera view makes foreground segmentation and connected components useful for initial switch-box annotation. Colors were assigned from categorized images and reviewed. The expanded local demo footage is a controlled **synthetic composite of R01 imagery**, with known switch paths and interruptions; exact boxes and frame-level flow labels come from the generator. It is not a captured factory event stream.
-
-The local 60-second demonstration contains 1,200 frames, 2,129 box annotations, and 12 switch passages. It includes one to three simultaneous objects, empty-belt intervals, and two inserted motion interruptions. The augmented YOLO dataset contains the original selected frames and additional synthetic frames; related source imagery appears in splits. The trained flow predictor uses normal trajectory windows and a separate normal-validation segment; synthetic interruptions are evaluated separately from training.
-
 ## Technology stack
 
 | Layer | Technology |
@@ -151,10 +145,4 @@ Factory-Watchtower/
 ├── requirements.txt
 └── .streamlit/config.toml
 ```
-
-## License and attribution
-
-- IPAD: Liu et al., *IPAD: Industrial Process Anomaly Detection Dataset* ([paper](https://arxiv.org/abs/2404.15033), [project](https://ljf1113.github.io/IPAD_VAD/), [repository](https://github.com/LJF1113/IPAD)). The original IPAD collection is not bundled. The demo and annotations are derived from R01; source imagery remains subject to applicable upstream terms, separate from the software license.
-- [Ultralytics licensing](https://www.ultralytics.com/license): YOLO is offered under AGPL-3.0 and Enterprise licensing. Factory Watchtower software is released under [AGPL-3.0](LICENSE); the upstream model and source-data terms continue to apply. No separate license for third-party imagery is asserted by this repository.
-- This project is an engineering proof of concept, not a certified production safety system.
 
