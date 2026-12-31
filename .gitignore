@@ -28,7 +28,7 @@ runs/
 .pytest_cache/
 docs/screenshots/local-*
 
-# Approved private demo files only; do not make the history public without source rights.
+# Explicitly included demo artifacts; exclude new training runs and raw source data.
 !demo/60-second-demo.mp4
 !models/switch_detector.pt
 !models/track_flow.pt

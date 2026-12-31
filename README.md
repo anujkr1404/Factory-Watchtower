@@ -98,7 +98,7 @@ Provide authorized local camera-specific model artifacts as described in [models
 - `models/track_flow.pt`
 - `models/empty_belt_reference.jpg` (optional; without it, idle is not inferred from absent detections).
 
-The private repository includes the required local model artifacts and the annotated demo dataset. No original IPAD dataset is bundled. Do not make the repository public or redistribute these source-derived assets before confirming the upstream rights.
+The repository includes the required model artifacts and annotated demo dataset. No original IPAD dataset is bundled. Source-derived assets retain their applicable upstream terms and attribution; the software license does not relicense third-party imagery.
 
 Run from the repository root:
 
@@ -154,9 +154,9 @@ Factory-Watchtower/
 └── .streamlit/config.toml
 ```
 
-## Attribution and redistribution
+## License and attribution
 
-- IPAD: Liu et al., *IPAD: Industrial Process Anomaly Detection Dataset* ([paper](https://arxiv.org/abs/2404.15033), [project](https://ljf1113.github.io/IPAD_VAD/), [repository](https://github.com/LJF1113/IPAD)). The project page licenses its website under CC BY-SA 4.0; separate dataset and derived-media redistribution terms should be confirmed before publicly sharing the recording, source images or derived weights.
-- [Ultralytics licensing](https://www.ultralytics.com/license): YOLO is offered under AGPL-3.0 and Enterprise licensing. Confirm the appropriate licensing path before publicly distributing the integrated project. No third-party dataset license is asserted by this repository.
+- IPAD: Liu et al., *IPAD: Industrial Process Anomaly Detection Dataset* ([paper](https://arxiv.org/abs/2404.15033), [project](https://ljf1113.github.io/IPAD_VAD/), [repository](https://github.com/LJF1113/IPAD)). The original IPAD collection is not bundled. The demo and annotations are derived from R01; source imagery remains subject to applicable upstream terms, separate from the software license.
+- [Ultralytics licensing](https://www.ultralytics.com/license): YOLO is offered under AGPL-3.0 and Enterprise licensing. Factory Watchtower software is released under [AGPL-3.0](LICENSE); the upstream model and source-data terms continue to apply. No separate license for third-party imagery is asserted by this repository.
 - This project is an engineering proof of concept, not a certified production safety system.
 
