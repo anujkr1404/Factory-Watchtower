@@ -64,8 +64,6 @@ The original R01 sequences come from the [IPAD industrial process anomaly detect
 
 The local 60-second demonstration contains 1,200 frames, 2,129 box annotations, and 12 switch passages. It includes one to three simultaneous objects, empty-belt intervals, and two inserted motion interruptions. The augmented YOLO dataset contains the original selected frames and additional synthetic frames; related source imagery appears in splits. The trained flow predictor uses normal trajectory windows and a separate normal-validation segment; synthetic interruptions are evaluated separately from training.
 
-See [annotation strategy](docs/ANNOTATION_STRATEGY.md) for detailed operations, functions and YOLO coordinate conversion.
-
 ## Technology stack
 
 | Layer | Technology |
