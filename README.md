@@ -15,11 +15,14 @@ Actual local test screenshots, captured from the running application without the
 ### Operations — active monitoring
 ![Operations: multiple switches with stabilized tracking IDs](docs/screenshots/v2/operations-live.png)
 
+### Operations — live restricted-item alert
+![Live amber restricted item detected warning for a black switch while motion remains normal](docs/screenshots/v2/operations-restricted.png)
+
 ### Operations — abnormal motion and color policy
 ![Confirmed motion anomaly, multiple tracked switches, and a black switch marked CHECK](docs/screenshots/v2/operations-abnormal.png)
 
 ### Operations — completed recording
-![Complete replay totals and offline incident summary](docs/screenshots/v2/operations-completed.png)
+![Complete replay totals, last restricted detection and offline incident summary](docs/screenshots/v2/operations-completed.png)
 
 ### Production history
 ![Persistent production session summaries and switch counts](docs/screenshots/v2/history.png)
