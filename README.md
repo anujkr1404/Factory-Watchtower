@@ -1,148 +1,126 @@
-# Factory Watchtower
+# Factory Watchtower | Industrial v2
 
-**Computer vision and generative AI for conveyor-line monitoring.**
-
-Factory Watchtower is a Python-based proof of concept that analyzes an uploaded conveyor video, detects and tracks switches, evaluates motion, and turns structured incident evidence into a readable report. The dashboard is designed around one screen: the monitored video, production status, and AI incident analyst.
-
-![Factory Watchtower dashboard: video upload and monitoring controls](docs/screenshots/dashboard-upload.png)
-
-## Features
-
-- Local video upload, playback, and frame inspection with detection overlays.
-- YOLO26n object detection for red, green, and black switches.
-- Persistent identity tracking across frames; one count per tracked switch passage.
-- Per-switch CNN–LSTM motion prediction with explicit low-speed and reverse-motion checks.
-- Configurable alert persistence, color policy, and inference device.
-- Idle, normal, abnormal and unscored motion states.
-- Optional Gemini or OpenAI-compatible language model for evidence-grounded analysis.
-- Downloadable incident PDF and machine-readable JSON evidence.
+A Python-first industrial monitoring and incident intelligence proof of concept. The new NiceGUI dashboard is the industrial v2 release. The original Streamlit application, original training data, trained checkpoints, and setup remain available unchanged; see [the original v1 README](README-v1.md).
 
 ## Dashboard walkthrough
 
-| Section | What it does |
-|---|---|
-| Monitoring setup | Upload an MP4/MOV/AVI/MKV recording; adjust playback speed, permitted colors, minimum alert duration, and inference device. |
-| Conveyor video | Runs detection on source frames, overlays switch boxes and track IDs, and displays flow state. Start a new analysis or replay a completed one. |
-| Live production status | Shows the current state, motion score, tracked switch counts, coverage, and alert timeline. The line chart uses normalized anomaly score; the dashed line is the alert threshold. |
-| AI incident analyst | Ask questions about completed detection evidence or generate an incident report using a configured LLM. |
-| Results & export | Reviews recording and incident summaries, downloads the vision evidence as JSON, and exports the AI report as PDF. |
+Actual local test screenshots, captured from the running application without the cursor or browser chrome. The video is the bundled simulated demo, and the incident history contains repeated local test runs.
 
-![Production status from analyzed recording](docs/screenshots/production-status.png)
+### Operations — active monitoring
+![Operations: multiple switches with stabilized tracking IDs](docs/screenshots/v2/operations-live.png)
 
-![Full dashboard with detected switches and flow results](docs/screenshots/dashboard-monitoring.png)
+### Operations — abnormal motion and color policy
+![Confirmed motion anomaly, multiple tracked switches, and a black switch marked CHECK](docs/screenshots/v2/operations-abnormal.png)
+
+### Operations — completed recording
+![Complete replay totals and offline incident summary](docs/screenshots/v2/operations-completed.png)
+
+### Production history
+![Persistent production session summaries and switch counts](docs/screenshots/v2/history.png)
+
+### Incident center
+![Incidents with a selected motion anomaly and its annotated evidence snapshot](docs/screenshots/v2/incidents.png)
+
+### Settings
+![Inference settings, virtual RTSP controls, and successfully uploaded sample maintenance PDF](docs/screenshots/v2/settings.png)
+
+## What's new
+
+- **Operations:** NiceGUI control room with playback, upload and RTSP sources, multi-switch boxes, flow state, counts, estimated observed downtime, throughput, rolling anomaly chart and connection health.
+- **Virtual RTSP camera:** FFmpeg publishes the sample video to a loopback-only MediaMTX server. The same RTSP capture path handles reconnects; a bounded queue drops old frames rather than growing indefinitely.
+- **Production history:** SQLite records independent monitoring sessions, color counts, coverage, observed abnormal duration and incident totals. Export CSV and compare sessions.
+- **Incident center:** Persistent IDs, configured severity, source-relative start/last-observed time, related track IDs, evidence stills, acknowledgement/resolve workflow and operator notes.
+- **AI analyst:** Gemini or OpenAI-compatible API, current or historical evidence selection, optional maintenance PDF/TXT/MD references with keyword retrieval, a deterministic offline evidence summary, PDF export. LLM errors cannot stop vision monitoring. No API key is required for offline use.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  A[Uploaded recording] --> B[OpenCV decode and 20 FPS normalization]
-  B --> C[YOLO26n switch detector]
-  C --> D[Multi-object association and stable color voting]
-  D --> E[Per-track position and velocity history]
-  E --> F[Temporal CNN-LSTM motion predictor]
-  F --> G[Motion guards and persistence filter]
-  D --> H[Counts and color policy]
-  G --> I[Structured incident evidence]
-  H --> I
-  I --> J[Streamlit dashboard]
-  I --> K[Optional LLM analyst]
-  K --> L[Incident PDF]
-  I --> M[Evidence JSON]
+  A[Video upload / sample / RTSP] --> B[Frame capture]
+  B --> C[YOLO26n + track association]
+  C --> D[Per-switch CNN-LSTM and motion guards]
+  D --> E[Event persistence]
+  C --> E
+  E --> F[(SQLite + evidence snapshots)]
+  C --> G[NiceGUI]
+  E --> G
+  F --> G
+  F --> H[Optional LLM analyst]
+  I[Optional maintenance reference] --> H
+  H --> J[PDF report]
 ```
 
-### Model and strategy
+## Tech stack
 
-**Switch recognition.** Fine-tuned YOLO26n identifies each visible switch and predicts its color. A camera-specific conveyor ROI and class-agnostic duplicate suppression help reject spurious boxes. Distinct detections are associated by proximity and tracking evidence; color votes stabilize the label across frames.
+Python 3.12, NiceGUI 4.2 (FastAPI and Vue/Quasar underneath), OpenCV, Ultralytics YOLO26n, PyTorch CNN-LSTM, SQLite, ECharts, FFmpeg, MediaMTX, Requests, ReportLab, pypdf, pytest. No custom React or JavaScript code.
 
-**Conveyor flow.** The active temporal model is an independent per-switch CNN–LSTM predictor, trained on normal motion windows. It observes position, dimensions, horizontal and vertical displacement, and estimates expected velocity. Prediction residuals and explicit low-speed/reverse-motion checks are combined into a normalized anomaly score. A configurable hold period (0.5–3 seconds) suppresses brief spikes. The empty-belt reference separates observed idle scenes from unscored motion. A switch without adequate history is not presumed normal.
+## Setup and run
 
-**Incident analysis.** A configured LLM receives only structured counts, frame intervals, observed colors, scores, and model uncertainty. It summarizes evidence and recommends human-review steps; it cannot control factory machinery or establish a physical root cause from incomplete evidence.
+Run v2 from the repository root:
 
-## Technology stack
+```bash
+source .venv/bin/activate
+python app_v2.py
+```
 
-| Layer | Technology |
-|---|---|
-| Language and interface | Python 3.12, Streamlit |
-| Image/video processing | OpenCV, NumPy |
-| Object detection | Ultralytics YOLO26n |
-| Temporal learning | PyTorch, 1D CNN and LSTM |
-| Tracking and decision layer | Distinct-box association, temporal color votes, persistence rules |
-| Visualization | Plotly, pandas |
-| Language model | Gemini API or OpenAI-compatible API using Requests |
-| Reports | ReportLab, JSON |
-| Local acceleration | CPU or Apple Metal/MPS |
-
-## Setup
-
-Clone the repository and create a virtual environment.
+Open **http://127.0.0.1:8510**. For a clean installation create a Python 3.12 environment and run:
 
 ```bash
 uv venv --python 3.12
 source .venv/bin/activate
-uv pip install -r requirements.txt
+uv pip install -r requirements-v2.txt
 ```
 
-Alternatively, use `python -m venv .venv` and `python -m pip install -r requirements.txt`.
+Use `brew install mediamtx` on macOS for virtual RTSP. The local simulator uses the bundled FFmpeg executable from `imageio-ffmpeg`. Choose **Virtual RTSP** in Operations and click Start monitoring; the dashboard launches the simulator if port 8554 is free. Alternatively run `python -m industrial.virtual_camera` in a separate terminal and use `rtsp://127.0.0.1:8554/conveyor`. Stop the manually launched simulator with Ctrl+C. The simulator binds RTSP to loopback and disables other network listeners. It loops the sample continuously; it is **not actual live factory footage**. Use an authorized camera with the fixed R01-style view and 20 FPS output for an initial live test; arbitrary camera FPS/layouts require validation.
 
-Provide authorized local camera-specific model artifacts as described in [models/README.md](models/README.md):
+## Walkthrough
 
-- `models/switch_detector.pt`
-- `models/track_flow.pt`
-- `models/empty_belt_reference.jpg` (optional; without it, idle is not inferred from absent detections).
+1. Operations: choose **Demo recording**, upload a supported MP4/MOV/AVI/MKV (up to 120 seconds and 200 MB), or select a virtual/authorized RTSP stream. When using a real camera, select **RTSP camera** and enter its URL in the field below the video; no simulator is required. Start monitoring. Red, green and black detections are displayed with tracked IDs; the default 0.5-second hold suppresses brief spikes.
+2. Production history: inspect actual saved sessions and export CSV.
+3. Incident center: select a row to view its incident still, track IDs, interval, recovery observation and review status. Save notes and workflow status if necessary.
+4. Settings: CPU or MPS, persistence period, allowed colors, provider/model/API key, optional maintenance document (a two-page sample is included at `demo/conveyor-maintenance-sop.pdf`). Apply inference settings to the next run. The API key is not persisted. Only click Ask AI when permitted to share selected event evidence and matching document excerpts with the configured provider.
+5. AI analyst: choose current or historical evidence, summarize without an LLM or enter a question for the configured provider. Download the PDF.
 
-The repository includes the required model artifacts and annotated demo dataset. No original IPAD dataset is bundled. Source-derived assets retain their applicable upstream terms and attribution; the software license does not relicense third-party imagery.
+## Ready-to-run models and optional fine-tuning
 
-Run from the repository root:
+The included `models/switch_detector.pt` (YOLO26n), `models/track_flow.pt` (per-switch CNN-LSTM) and `models/empty_belt_reference.jpg` are loaded directly. No new training or fine-tuning is required. The original annotated datasets remain in `dataset/` and reusable scripts in `training/`.
+
+To train new weights without overwriting the shipped checkpoints:
 
 ```bash
-python -m streamlit run app.py
+python -m training.train_switch --data dataset/switches/data.yaml --weights models/switch_detector.pt --output runs/switch
+python -m training.train_track_flow --data dataset/flow --detector models/switch_detector.pt --weights models/track_flow.pt --output runs/track_flow_v2
 ```
 
-Open **http://127.0.0.1:8501**. Upload `demo/60-second-demo.mp4` or a supported local video, use CPU or MPS, and click Start detection. For this model, use the same fixed-camera conveyor viewpoint. Recordings up to 120 seconds are accepted and processed at 20 analysis frames/s. Arbitrary camera layouts and factory conditions require fresh validation.
+## Data, models and validation
 
-To enable incident analysis, open AI assistant setup, select the provider, enter the model identifier (for example, `gemini-3.5-flash-lite`) and provide your own API key. No key is needed for computer vision. Credentials remain in the app session; never commit them.
+The bundled 60-second video is a controlled synthetic composite from R01 imagery of the IPAD dataset ([project](https://ljf1113.github.io/IPAD_VAD/), [paper](https://arxiv.org/abs/2404.15033)). It depicts 12 switch passages and two inserted interruptions. Existing model weights are copied without retraining; the original annotated datasets and training pipelines remain in the repository unchanged. Related source imagery was used in previous model training/testing, so the sample is not independent field validation.
 
-## Training and evaluation
+Verified local CPU execution on MacBook Air M2:
+- Full 60-second replay: 1,200 analyzed frames, 12 tracked IDs, 5 red / 4 green / 3 black, 2 motion incidents and 3 color-policy incidents, 85.8% state coverage, 3.5 seconds of analyzed abnormal motion and 5.7 seconds observed idle. About 20 analysis FPS.
+- Local virtual RTSP: actual stream decoded and analyzed; an interrupted publisher was automatically reconnected after restart. Dropped frames are tracked; no hardware validation.
+- The incident list and evidence snapshots persisted across a dashboard restart. The sample maintenance PDF was successfully uploaded through the Settings UI and parsed into four reference chunks; representative keyword retrieval returned relevant sections.
+- Earlier mixed concept detector test: 98.2% mAP50 and 91.9% mAP50–95, not field or end-to-end accuracy.
+- Ten automated tests: database persistence, incident workflow/uncertainty, RTSP input validation, reference retrieval, PDF, mocked LLM interaction, actual-model short replay and bundled sample SOP retrieval. Test with `python -m pytest -q`. Live paid/free provider requests require your own configured API key; provider response was mocked for automated tests.
 
-The two reusable pipelines in `training/` consume the annotated datasets already organized in `dataset/`. The bundled checkpoints allow immediate inference; training is optional.
+Model coverage counts observed normal, abnormal and idle samples; unscored/dropped frames are not normal. Abnormal duration is analyzed frame time, not certified physical downtime; track IDs can fragment during occlusion or reconnect. Production metrics use tracked IDs as a proxy for count/throughput, not independently calibrated output. Severity is a configured incident class. No physical root cause established. This application is not a safety-rated controller or a replacement for PLC/interlock systems.
 
-```bash
-# Fine-tune the switch detector on the included YOLO labels.
-python -m training.train_switch --data dataset/switches/data.yaml \
-  --weights models/switch_detector.pt --output runs/switch
+## Local workspace
 
-# Train or fine-tune the temporal predictor on normal switch trajectories.
-python -m training.train_track_flow --data dataset/flow \
-  --detector models/switch_detector.pt \
-  --weights models/track_flow.pt --output runs/track_flow_v2
 ```
-
-The YOLO dataset has 840 train, 180 validation, and 180 test images, with labels for each visible object (empty labels for background-only frames). The flow dataset has contiguous normal training clips, validation clip 05, and two testing clips with binary frame-level labels. The pipelines write separate checkpoints under `runs/`; the bundled runtime weights are not replaced automatically. The included one-minute recording is the demonstration source, not an independent field benchmark.
-
-### Local concept validation
-
-| Measure | Result |
-|---|---:|
-| YOLO mixed concept test mAP50 | 98.2% |
-| YOLO mixed concept test mAP50–95 | 91.9% |
-| Per-track CNN–LSTM, best validation epoch | 65 |
-| Full one-minute local replay | 12 switch passages; both inserted interruptions detected |
-| Observed state coverage (includes idle) | 85.8% |
-
-The full replay used a half-second persistence filter and included source-related demonstration frames. Scores and alerts are predictions, not production acceptance decisions. The active flow model intentionally leaves unreliable observations unscored.
-
-## Project structure
-
-```text
 Factory-Watchtower/
-├── app.py                  # Streamlit entry point
-├── watchtower/             # Runtime inference, upload, LLM and PDF export
-├── training/               # Two reusable training pipelines
-├── docs/                   # Methodology and dashboard screenshots
-├── dataset/                # Annotated YOLO and flow datasets
-├── demo/                   # 60-second demo recording
-├── models/                 # Trained detector and temporal checkpoints
-├── requirements.txt
-└── .streamlit/config.toml
+  app_v2.py                  # NiceGUI v2
+  app.py                     # original Streamlit v1, unchanged
+  industrial/               # acquisition/worker, store, virtual camera, analyst, report
+  watchtower/               # reused vision and language runtime
+  training/                 # original reusable training scripts
+  models/                   # existing model weights
+  demo/                     # sample input video
+  tests/
+  runtime/                  # ignored: local SQLite, uploads, evidence stills
+  requirements-v2.txt
 ```
 
+Uploaded copies and evidence snapshots older than seven days are cleaned on app startup. Database history is preserved. No original user files are deleted. The app is intended for a single trusted local operator and binds to loopback, with no production authentication or authorization layer. Add proper authentication, per-camera calibration, audit policy, secure secrets and deployment hardening before exposing it beyond localhost.
+
+Software remains [AGPL-3.0](LICENSE). [Ultralytics licensing](https://www.ultralytics.com/license) and applicable upstream IPAD image/data terms continue to apply; no separate license for third-party imagery is asserted. The original Streamlit entry point remains `app.py` with `requirements.txt`. To run it, follow [v1 setup](README-v1.md).

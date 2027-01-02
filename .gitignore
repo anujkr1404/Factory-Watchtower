@@ -35,3 +35,7 @@ docs/screenshots/local-*
 !models/empty_belt_reference.jpg
 !dataset/flow/test_label/*.npy
 !dataset/flow/all_frame_labels.npy
+
+# NiceGUI v2 local runtime; never publish sessions, uploads or evidence.
+runtime/
+.pytest_cache/
