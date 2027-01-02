@@ -4,11 +4,11 @@ A Python-first industrial monitoring and incident intelligence proof of concept,
 
 ## Dashboard walkthrough
 
-https://github.com/user-attachments/assets/68da1ab6-1257-422a-8d3a-12269ba1a45f
+https://github.com/user-attachments/assets/a479c09a-c7e1-407c-8ebe-aa049692a2d8
 
-**[▶ Watch the two-minute narrated demo](https://github.com/anujkr1404/Factory-Watchtower/releases/tag/industrial-v2-demo)** · [Download MP4](https://github.com/anujkr1404/Factory-Watchtower/releases/download/industrial-v2-demo/factory-watchtower-v2-walkthrough-natural-voice.mp4)
+**[▶ Watch the narrated demo (2:10)](https://github.com/anujkr1404/Factory-Watchtower/releases/tag/industrial-v2-demo)** · [Download MP4](https://github.com/anujkr1404/Factory-Watchtower/releases/download/industrial-v2-demo/factory-watchtower-v2-walkthrough-natural-voice.mp4)
 
-The walkthrough shows actual local inference, all four dashboard views, incident acknowledgement and saved operator notes, PDF export, and simulated RTSP streaming. It uses simulated conveyor footage, not a live factory deployment.
+The walkthrough shows actual local inference, live restricted-item alerts and their cleared state, all four dashboard views, incident acknowledgement and saved operator notes, PDF export, and simulated RTSP streaming. It uses simulated conveyor footage, not a live factory deployment.
 
 Actual local test screenshots, captured from the running application without the cursor or browser chrome. The video is the bundled simulated demo, and the incident history contains repeated local test runs.
 
