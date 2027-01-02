@@ -32,7 +32,7 @@ Actual local test screenshots, captured from the running application without the
 
 ## What's new
 
-- **Operations:** NiceGUI control room with playback, upload and RTSP sources, multi-switch boxes, flow state, counts, estimated observed downtime, throughput, rolling anomaly chart and connection health.
+- **Operations:** NiceGUI control room with playback, upload and RTSP sources, multi-switch boxes, flow state, counts, estimated observed downtime, throughput, live color-policy alerts, rolling anomaly chart and connection health.
 - **Virtual RTSP camera:** FFmpeg publishes the sample video to a loopback-only MediaMTX server. The same RTSP capture path handles reconnects; a bounded queue drops old frames rather than growing indefinitely.
 - **Production history:** SQLite records independent monitoring sessions, color counts, coverage, observed abnormal duration and incident totals. Export CSV and compare sessions.
 - **Incident center:** Persistent IDs, configured severity, source-relative start/last-observed time, related track IDs, evidence stills, acknowledgement/resolve workflow and operator notes.
@@ -75,6 +75,10 @@ Open **http://127.0.0.1:8510**.
 
 Use `brew install mediamtx` on macOS for virtual RTSP. The local simulator uses the bundled FFmpeg executable from `imageio-ffmpeg`. Choose **Virtual RTSP** in Operations and click Start monitoring; the dashboard launches the simulator if port 8554 is free. Alternatively run `python -m industrial.virtual_camera` in a separate terminal and use `rtsp://127.0.0.1:8554/conveyor`. Stop the manually launched simulator with Ctrl+C. The simulator binds RTSP to loopback and disables other network listeners. It loops the sample continuously; it is **not actual live factory footage**. Use an authorized camera with the fixed R01-style view and 20 FPS output for an initial live test; arbitrary camera FPS/layouts require validation.
 
+## Live restricted-item alerts
+
+Configure **Permitted switch colors** in Settings before starting a session. If only red and green are permitted, a stabilized black-switch detection displays **Restricted item detected** and **BLACK not allowed (track ID)** in the amber notice beneath the Production status counters. The video also displays **CHECK** on the restricted track, and the Incident center saves a color-policy mismatch with evidence. The banner reacts independently of motion, clears when the restricted switch is no longer detected, and retains the last detected color, track and source time for review. A stopped or disconnected source does not show a stale active alert.
+
 ## Walkthrough
 
 1. Operations: choose **Demo recording**, upload a supported MP4/MOV/AVI/MKV (up to 120 seconds and 200 MB), or select a virtual/authorized RTSP stream. When using a real camera, select **RTSP camera** and enter its URL in the field below the video; no simulator is required. Start monitoring. Red, green and black detections are displayed with tracked IDs; the default 0.5-second hold suppresses brief spikes.
@@ -103,7 +107,7 @@ Verified local CPU execution on MacBook Air M2:
 - Local virtual RTSP: actual stream decoded and analyzed; an interrupted publisher was automatically reconnected after restart. Dropped frames are tracked; no hardware validation.
 - The incident list and evidence snapshots persisted across a dashboard restart. The sample maintenance PDF was successfully uploaded through the Settings UI and parsed into four reference chunks; representative keyword retrieval returned relevant sections.
 - Earlier mixed concept detector test: 98.2% mAP50 and 91.9% mAP50–95, not field or end-to-end accuracy.
-- Ten automated tests: database persistence, incident workflow/uncertainty, RTSP input validation, reference retrieval, PDF, mocked LLM interaction, actual-model short replay and bundled sample SOP retrieval. Test with `python -m pytest -q`. Live paid/free provider requests require your own configured API key; provider response was mocked for automated tests.
+- Eleven automated tests: database persistence, incident workflow/uncertainty, RTSP input validation, reference retrieval, PDF, mocked LLM interaction, actual-model short replay, bundled sample SOP retrieval, and live restricted-item notice behavior. Test with `python -m pytest -q`. Live paid/free provider requests require your own configured API key; provider response was mocked for automated tests.
 
 Model coverage counts observed normal, abnormal and idle samples; unscored/dropped frames are not normal. Abnormal duration is analyzed frame time, not certified physical downtime; track IDs can fragment during occlusion or reconnect. Production metrics use tracked IDs as a proxy for count/throughput, not independently calibrated output. Severity is a configured incident class. No physical root cause established. This application is not a safety-rated controller or a replacement for PLC/interlock systems.
 
