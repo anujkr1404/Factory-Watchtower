@@ -1,6 +1,6 @@
 # Factory Watchtower | Industrial v2
 
-A Python-first industrial monitoring and incident intelligence proof of concept. The new NiceGUI dashboard is the industrial v2 release. The original Streamlit application, original training data, trained checkpoints, and setup remain available unchanged; see [the original v1 README](README-v1.md).
+A Python-first industrial monitoring and incident intelligence proof of concept, built with NiceGUI. This is the current industrial v2 release, with pretrained vision models and optional fine-tuning pipelines.
 
 ## Dashboard walkthrough
 
@@ -62,20 +62,16 @@ Python 3.12, NiceGUI 4.2 (FastAPI and Vue/Quasar underneath), OpenCV, Ultralytic
 
 ## Setup and run
 
-Run v2 from the repository root:
-
-```bash
-source .venv/bin/activate
-python app_v2.py
-```
-
-Open **http://127.0.0.1:8510**. For a clean installation create a Python 3.12 environment and run:
+From the repository root, create the Python 3.12 environment, install dependencies, and start the app:
 
 ```bash
 uv venv --python 3.12
 source .venv/bin/activate
-uv pip install -r requirements-v2.txt
+uv pip install -r requirements.txt
+python app.py
 ```
+
+Open **http://127.0.0.1:8510**.
 
 Use `brew install mediamtx` on macOS for virtual RTSP. The local simulator uses the bundled FFmpeg executable from `imageio-ffmpeg`. Choose **Virtual RTSP** in Operations and click Start monitoring; the dashboard launches the simulator if port 8554 is free. Alternatively run `python -m industrial.virtual_camera` in a separate terminal and use `rtsp://127.0.0.1:8554/conveyor`. Stop the manually launched simulator with Ctrl+C. The simulator binds RTSP to loopback and disables other network listeners. It loops the sample continuously; it is **not actual live factory footage**. Use an authorized camera with the fixed R01-style view and 20 FPS output for an initial live test; arbitrary camera FPS/layouts require validation.
 
@@ -115,18 +111,19 @@ Model coverage counts observed normal, abnormal and idle samples; unscored/dropp
 
 ```
 Factory-Watchtower/
-  app_v2.py                  # NiceGUI v2
-  app.py                     # original Streamlit v1, unchanged
+  app.py                     # NiceGUI dashboard entry point
   industrial/               # acquisition/worker, store, virtual camera, analyst, report
   watchtower/               # reused vision and language runtime
   training/                 # original reusable training scripts
   models/                   # existing model weights
+  dataset/                  # annotated fine-tuning datasets
+  docs/                     # dashboard screenshots
   demo/                     # sample input video
   tests/
   runtime/                  # ignored: local SQLite, uploads, evidence stills
-  requirements-v2.txt
+  requirements.txt
 ```
 
 Uploaded copies and evidence snapshots older than seven days are cleaned on app startup. Database history is preserved. No original user files are deleted. The app is intended for a single trusted local operator and binds to loopback, with no production authentication or authorization layer. Add proper authentication, per-camera calibration, audit policy, secure secrets and deployment hardening before exposing it beyond localhost.
 
-Software remains [AGPL-3.0](LICENSE). [Ultralytics licensing](https://www.ultralytics.com/license) and applicable upstream IPAD image/data terms continue to apply; no separate license for third-party imagery is asserted. The original Streamlit entry point remains `app.py` with `requirements.txt`. To run it, follow [v1 setup](README-v1.md).
+Software remains [AGPL-3.0](LICENSE). [Ultralytics licensing](https://www.ultralytics.com/license) and applicable upstream IPAD image/data terms continue to apply; no separate license for third-party imagery is asserted. Previous version: [v1 rollback tag](https://github.com/anujkr1404/Factory-Watchtower/tree/streamlit-v1-2027-01-02).

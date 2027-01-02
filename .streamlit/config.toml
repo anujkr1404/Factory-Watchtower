@@ -1,9 +1,0 @@
-[theme]
-base = "light"
-primaryColor = "#0b7783"
-backgroundColor = "#f4f7ff"
-secondaryBackgroundColor = "#eef3fa"
-textColor = "#152844"
-[server]
-headless = true
-address = "127.0.0.1"
