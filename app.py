@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 import base64, json, uuid, os, subprocess, sys
 from nicegui import ui, app, run
 from industrial.store import Store
-from industrial.engine import Engine, valid_rtsp
+from industrial.engine import Engine, valid_rtsp, color_policy_notice
 from industrial.virtual_camera import URL
 from industrial.analyst import evidence, local_summary, ask, read_reference
 from industrial.report import pdf
@@ -39,6 +39,7 @@ body,.q-page{background:var(--bg)!important;color:var(--text)!important;font-fam
 .q-tab-panels,.q-panel,.q-tab-panel{background:transparent!important;padding:0!important}.q-field--outlined .q-field__control:before{border-color:#405167}.q-field__native,.q-field__input{color:#e7eff7!important}
 .q-card,.q-table__container{color:#e7eff7}.q-table__container{background:#142235}.q-table thead{background:#1c2d42;color:#aebed0}
 .q-btn{border-radius:7px;font-weight:600;text-transform:none}.q-separator{background:#293b51}.q-markdown{color:#dce7ef}
+.policy-banner{border:1px solid #405167;border-radius:8px;background:#17283c;padding:7px 10px;gap:2px;min-height:50px}.policy-banner.alert{border-color:#f6bd60;background:#392b16}.policy-banner.alert .policy-heading{color:#ffcf7a}.policy-banner.clear .policy-heading{color:#55d9a7}.policy-heading{font-size:13px;font-weight:750}.policy-detail{font-size:12px;color:#cbd5e1;line-height:1.25;overflow-wrap:anywhere}
 .grid-main{display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);gap:12px;align-items:start;width:100%}
 @media(max-width:960px){.grid-main{grid-template-columns:1fr}.video{max-height:480px}.shell{padding:12px}.topbar{padding:0 12px}}
 """
@@ -166,6 +167,11 @@ def page():
                                 ui.badge('Per-switch tracking',color='blue-grey-9')
                             with ui.row().classes('w-full gap-3 justify-between'):
                                 red=metric('Red','0');green=metric('Green','0');black=metric('Black','0');throughput=metric('Tracks/min','0.0')
+                            with ui.column().classes('policy-banner w-full') as policy_banner:
+                                with ui.row().classes('items-center gap-2'):
+                                    policy_icon=ui.icon('shield',size='18px')
+                                    policy_heading=ui.label('Color policy — awaiting monitoring').classes('policy-heading')
+                                policy_detail=ui.label('Restricted switch colors will be flagged here.').classes('policy-detail w-full')
                             with ui.row().classes('w-full items-center justify-between'):
                                 ui.label('Motion anomaly score').classes('subhead')
                                 score=ui.label('Score —').classes('muted')
@@ -317,6 +323,14 @@ def page():
         throughput.set_text(f"{60*s['tracks']/max(s['elapsed'],.01):.1f}" if s['frames'] else '0.0')
         fps.set_text(f"{s['fps']:.1f} FPS");timing.set_text(f"{int(s['elapsed'])//60:02}:{int(s['elapsed'])%60:02} · {s['frames']} frames")
         conn.set_text(f"{s['dropped']} dropped · {s['reconnects']} reconnects")
+        policy_state,policy_title,policy_text=color_policy_notice(s)
+        notice=(policy_state,policy_title,policy_text)
+        if context.get('policy_notice')!=notice:
+            policy_banner.classes(replace=f'policy-banner w-full {policy_state}')
+            policy_heading.set_text(policy_title);policy_detail.set_text(policy_text)
+            policy_icon.set_name('warning_amber' if policy_state=='alert' else 'verified_user' if policy_state=='clear' else 'shield')
+            policy_icon.style('color:'+('#f6bd60' if policy_state=='alert' else '#55d9a7' if policy_state=='clear' else '#96a9bc'))
+            context['policy_notice']=notice
         score.set_text('Score —' if s['score'] is None else f"Score {s['score']:.2f}")
         flow_note.set_text(s['error'] or f"{s['unknown']} unscored · {s['idle_seconds']:.1f}s idle · Unscored is not normal.")
         if context['seq']!=s['seq']:

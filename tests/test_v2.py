@@ -81,3 +81,24 @@ def test_bundled_sop_reference():
     assert len(refs)==4
     assert any(r["page"]==1 for r in retrieve("motion anomaly stoppage inspection",refs))
     assert any(r["page"]==2 for r in retrieve("black switch color policy mismatch",refs))
+
+def test_live_restricted_item_notice():
+    from industrial.engine import restricted_items, color_policy_notice
+    ds=[{'id':1,'color':'black','stable_color':'black'},
+        {'id':2,'color':'green','stable_color':'green'},
+        {'id':3,'color':'black','stable_color':None}]
+    assert [d['id'] for d in restricted_items(ds,('red','green'))]==[1]
+    assert restricted_items(ds,('red','green','black'))==[]
+    snap=Engine.blank()
+    assert color_policy_notice(snap)[0]=='idle'
+    snap.update(health='Analyzing',frames=20,flow='Normal',
+                restricted_items=[{'id':1,'color':'black'}],
+                last_restricted={'seconds':.95,'items':[{'id':1,'color':'black'}]})
+    state,title,detail=color_policy_notice(snap)
+    assert state=='alert' and title=='Restricted item detected' and 'BLACK not allowed (track 1)' in detail
+    assert snap['flow']=='Normal'
+    snap['restricted_items']=[]
+    assert color_policy_notice(snap)[0]=='clear' and 'Last detected' in color_policy_notice(snap)[2]
+    snap.update(health='Reconnecting',restricted_items=[{'id':1,'color':'black'}])
+    assert color_policy_notice(snap)[0]=='idle'
+    assert color_policy_notice(Engine.blank())[0]=='idle'

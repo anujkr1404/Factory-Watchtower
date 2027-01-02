@@ -10,6 +10,26 @@ from .store import Store
 FPS=20
 LABELS=('red','green','black')
 
+def restricted_items(detections,allowed):
+    # Same stabilized color rule used for the CHECK overlay and incident records.
+    return [d for d in detections if d.get('stable_color') and d['stable_color'] not in allowed]
+
+def color_policy_notice(snapshot):
+    live=snapshot['health'] in ('Analyzing','Streaming') and snapshot['frames']>0
+    items=snapshot.get('restricted_items',[]) if live else []
+    def describe(items):
+        groups={}
+        for item in items:
+            groups.setdefault(item['color'],[]).append(str(item['id']))
+        return ' · '.join(f"{color.upper()} not allowed (track {', '.join(ids)})" for color,ids in groups.items())
+    if items:
+        return 'alert','Restricted item detected',describe(items)
+    last=snapshot.get('last_restricted')
+    if last:
+        title='No restricted item currently detected' if live else 'Monitoring inactive'
+        return 'clear' if live else 'idle',title,f"Last detected at {last['seconds']:.2f}s: {describe(last['items'])}"
+    return ('clear','No restricted item currently detected','Color policy is monitored independently of motion.') if live else ('idle','Color policy — awaiting monitoring','Restricted switch colors will be flagged here.')
+
 class EventRecorder:
     def __init__(self,store,sid):
         self.store=store;self.sid=sid;self.active={}
@@ -18,7 +38,7 @@ class EventRecorder:
         confirmed={t['id'] for t in motion if t.get('confirmed')}
         cases={
           'Motion anomaly': [d for d in ds if d['id'] in confirmed] if row['status']=='ANOMALY' else [],
-          'Color policy mismatch':[d for d in ds if d.get('stable_color') and d['stable_color'] not in allowed]}
+          'Color policy mismatch':restricted_items(ds,allowed)}
         for kind,objects in cases.items():
             if objects:
                 tracks={d['id'] for d in objects}
@@ -55,7 +75,8 @@ class Engine:
         return {'session':None,'source':'No source','mode':'','health':'Ready','flow':'N/A','frames':0,
                 'scored':0,'unknown':0,'idle':0,'abnormal':0,'elapsed':0.,'observed_seconds':0.,
                 'downtime_seconds':0.,'idle_seconds':0.,'counts':dict.fromkeys(LABELS,0),'tracks':0,
-                'dropped':0,'reconnects':0,'fps':0.,'score':None,'velocity':None,'incidents':0,'error':'','coverage':0.}
+                'dropped':0,'reconnects':0,'fps':0.,'score':None,'velocity':None,'incidents':0,'error':'','coverage':0.,
+                'restricted_items':[],'last_restricted':None}
     def snapshot(self,include_image=True):
         with self.lock:
             out=copy.deepcopy(self.data);out['chart']=list(self.chart);out['seq']=self.seq
@@ -82,7 +103,7 @@ class Engine:
     def _capture_rtsp(self,source,q):
         idx=0;generation=0;started=time.monotonic();stop=self.stop_event
         while not stop.is_set():
-            self._update(health='Connecting' if not generation else 'Reconnecting',flow='N/A')
+            self._update(health='Connecting' if not generation else 'Reconnecting',flow='N/A',restricted_items=[])
             cap=cv2.VideoCapture(source,cv2.CAP_FFMPEG,[cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,3000,cv2.CAP_PROP_READ_TIMEOUT_MSEC,3000])
             if not cap.isOpened():
                 cap.release();stop.wait(1);continue
@@ -102,7 +123,7 @@ class Engine:
                     except queue.Full:pass
             finally:cap.release()
             if not stop.is_set():
-                self._update(health='Reconnecting',flow='N/A')
+                self._update(health='Reconnecting',flow='N/A',restricted_items=[])
                 while not q.empty():
                     try:q.get_nowait()
                     except queue.Empty:break
@@ -162,8 +183,11 @@ class Engine:
                     if d.get('stable_color'):observed_tracks[d['id']]=d['stable_color']
                 counts=Counter(observed_tracks.values());processed+=1
                 rec.update(t,row,jpg,allowed)
+                violations=[{'id':d['id'],'color':d['stable_color']} for d in restricted_items(ds,allowed)]
                 with self.lock:
                     data=self.data;data['frames']=processed;data['scored']+=int(row['score'] is not None)
+                    data['restricted_items']=violations if mode!='RTSP' or data['health']=='Streaming' else []
+                    if violations:data['last_restricted']={'seconds':round(t,2),'items':violations}
                     data['unknown']+=int(row['status']=='UNKNOWN');data['idle']+=int(row['status']=='IDLE')
                     data['abnormal']+=int(row['status']=='ANOMALY');data['elapsed']=t+1/FPS
                     # Count only analyzed sample duration; dropped frames are not treated as normal.
@@ -193,5 +217,5 @@ class Engine:
             if capture is not None:capture.release()
             if reader:reader.join(5)
             rec.close(ended=False)
-            self._update(health=status,incidents=len(self.store.incidents(sid,limit=10000)))
+            self._update(health=status,restricted_items=[],incidents=len(self.store.incidents(sid,limit=10000)))
             self.store.save(sid,self.snapshot(False),status)
